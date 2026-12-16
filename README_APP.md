@@ -106,10 +106,26 @@ the result. If that surfaces type or dependency-version mismatches, they
 should be treated as ordinary bugs to fix, not evidence the structure
 itself is wrong.
 
-## Explicitly not done in this stage
+## Stage 3 additions
 
-- Full page set (FAQ, terms, privacy, contact, refund policy pages are
-  not yet built).
+- Confirmed Supabase project reference recorded in
+  `database/SUPABASE_PROJECT.md` (ref `frjdawgyeqyslamrubgr`, URL
+  `https://frjdawgyeqyslamrubgr.supabase.co`) and as a comment in
+  `.env.example`. **Recorded only — not connected, inspected, or
+  executed against**, per explicit instruction.
+- Public content pages: `/terms`, `/privacy`, `/refund-policy`, `/faq`,
+  `/contact` — real pages, honest about which parts are still open
+  business decisions rather than inventing figures.
+- `/admin/users`: role-change requests via the F-02-designed
+  `request_role_grant()` (still needs migration 012 executed, and a
+  second admin to call `approve_role_grant()` — no UI for that second
+  step yet).
+- Footer now links to all of the above instead of listing them as plain text.
+
+## Explicitly not done yet
+
+- A review UI for pending role-grant requests (the "approve" half of
+  `/admin/users`).
 - No automated tests for the frontend/API layer yet (the existing 183+21
   SQL test suite covers the database layer only).
 - No image/media upload for product listings.

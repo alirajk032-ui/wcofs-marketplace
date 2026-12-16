@@ -54,6 +54,11 @@ async function AdminDashboardContent() {
           <p className="text-2xl font-semibold">{openWithdrawals ?? 0}</p>
         </Link>
       </div>
+      <div className="mt-4">
+        <Link href="/admin/users" className="btn-secondary">
+          Manage users &amp; roles
+        </Link>
+      </div>
       <div className="mt-6 card border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         Ledger adjustments, seller suspension and role grants use the
         two-person-approval functions designed in
