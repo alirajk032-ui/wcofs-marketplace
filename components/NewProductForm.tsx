@@ -3,12 +3,19 @@
 import { useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import type { Category } from "@/lib/types/database";
 
-export default function NewProductForm({ sellerId }: { sellerId: string }) {
-  const [title, setTitle] = useState("");
+export default function NewProductForm({
+  sellerId,
+  categories,
+}: {
+  sellerId: string;
+  categories: Pick<Category, "id" | "name">[];
+}) {
+  const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [currency, setCurrency] = useState("USDT");
+  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -19,21 +26,23 @@ export default function NewProductForm({ sellerId }: { sellerId: string }) {
     setError("");
     try {
       const supabase = getBrowserSupabase();
-      // New listings always start "pending_review" — a seller can never
-      // self-publish directly to "active" (F-02 moderation design).
+      // The real insert policy (products_seller_insert) REQUIRES
+      // status = 'draft' literally — there is currently no way to create
+      // a product any other way, and no function exists yet to move it
+      // out of draft (see NOT_IMPLEMENTED_YET.md).
       const { error } = await supabase.from("products").insert({
         seller_id: sellerId,
-        title,
+        category_id: categoryId || null,
+        name,
         description,
-        price,
-        currency_code: currency,
-        status: "pending_review",
+        base_price_usdt: price,
+        status: "draft",
       });
       if (error) {
         setError(error.message);
         return;
       }
-      setTitle("");
+      setName("");
       setDescription("");
       setPrice("");
       router.refresh();
@@ -44,20 +53,28 @@ export default function NewProductForm({ sellerId }: { sellerId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="card space-y-3 p-4">
-      <h2 className="font-semibold">List a new product</h2>
+      <h2 className="font-semibold">Create a product (draft)</h2>
+      <p className="text-xs text-amber-700">
+        This creates a real <code>draft</code> row. The frozen database has
+        no function yet to submit a draft for review or to approve one —
+        see NOT_IMPLEMENTED_YET.md. It will stay in draft until that's
+        built.
+      </p>
       <input
         required
-        placeholder="Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        minLength={3}
+        maxLength={120}
+        placeholder="Name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
         className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
       />
       <textarea
-        required
         placeholder="Description"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={3}
+        maxLength={2000}
         className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
       />
       <div className="flex gap-2">
@@ -65,26 +82,30 @@ export default function NewProductForm({ sellerId }: { sellerId: string }) {
           required
           type="number"
           step="0.000001"
-          placeholder="Price"
+          min="0.000001"
+          max="1000000"
+          placeholder="Base price (USDT)"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
         />
         <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
           className="rounded-md border border-slate-300 px-3 py-2 text-sm"
         >
-          <option value="USDT">USDT</option>
+          {categories.length === 0 && <option value="">No categories yet</option>}
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
         </select>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="submit" disabled={loading} className="btn-primary">
-        {loading ? "Submitting..." : "Submit for review"}
+        {loading ? "Saving..." : "Save as draft"}
       </button>
-      <p className="text-xs text-slate-500">
-        New listings require admin approval before they appear in the shop.
-      </p>
     </form>
   );
 }

@@ -25,10 +25,11 @@ see `.gitignore` and `.env.example`).
 2. Separately, and only if a server-side operation genuinely needs to
    bypass RLS, the **service_role key** would go in `SUPABASE_SERVICE_ROLE_KEY`,
    server-side only, never prefixed `NEXT_PUBLIC_`.
-3. The three original SQL files, in order, then (once reviewed, approved
-   for execution, and tested) `database/migrations/012` and `013`, would
-   need to be applied to this project's database before the app has
-   anything real to read or write.
+3. The three original SQL files, in order, would need to be applied to
+   this project's database before the app has anything real to read or
+   write. Any further migration (e.g. implementing the approved F-02/F-04
+   designs) would be written, reviewed, and explicitly approved for
+   execution separately — none exists yet, by instruction.
 
 None of this has been authorized yet. This file records the destination;
 it does not act on it.

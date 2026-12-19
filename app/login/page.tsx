@@ -1,12 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import SupabaseGate from "@/components/SupabaseGate";
 
+/**
+ * useSearchParams() opts a page out of static rendering unless wrapped in
+ * its own <Suspense> boundary (Next.js App Router requirement — without
+ * this, `next build`'s static export of /login fails with "useSearchParams()
+ * should be wrapped in a suspense boundary"). LoginForm is the part that
+ * actually needs the search params (reading ?redirectTo=); everything else
+ * stays in the outer component.
+ */
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const connected = isSupabaseConfigured();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

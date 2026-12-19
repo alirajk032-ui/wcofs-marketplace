@@ -24,10 +24,8 @@ export default function CartPage() {
         {lines.map((line) => (
           <div key={line.product_id} className="flex items-center gap-4 p-4">
             <div className="flex-1">
-              <p className="text-sm font-medium text-slate-900">{line.title}</p>
-              <p className="text-xs text-slate-500">
-                {line.unit_price} {line.currency_code} each
-              </p>
+              <p className="text-sm font-medium text-slate-900">{line.name}</p>
+              <p className="text-xs text-slate-500">{line.unit_price_usdt} USDT each</p>
             </div>
             <input
               type="number"
@@ -46,7 +44,7 @@ export default function CartPage() {
         ))}
       </div>
       <div className="mt-6 flex items-center justify-between">
-        <p className="text-lg font-semibold">Subtotal: {subtotal.toFixed(2)}</p>
+        <p className="text-lg font-semibold">Subtotal: {subtotal.toFixed(2)} USDT</p>
         <Link href="/checkout" className="btn-primary">
           Checkout
         </Link>

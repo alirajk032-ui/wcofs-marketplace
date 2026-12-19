@@ -32,7 +32,17 @@ export default async function BuyerOrdersPage() {
             <div key={order.id} className="card p-4">
               <div className="flex items-center justify-between">
                 <p className="font-medium">
-                  Order #{order.id.slice(0, 8)} — {order.total_amount} {order.currency_code}
+                  {order.order_ref} — {order.total_usdt} USDT
+                </p>
+                {/* total_local_minor is in the currency's minor units
+                    (currencies.minor_digits varies per code — 0, 2 or 3),
+                    so it isn't divided by a fixed 100 here to avoid
+                    showing a wrong amount for a currency we haven't
+                    looked up. */}
+                <p className="text-xs text-slate-500">
+                  Display currency: {order.display_currency}
+                  {order.total_local_minor != null &&
+                    ` (${order.total_local_minor} minor units)`}
                 </p>
                 <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700">
                   {order.status}

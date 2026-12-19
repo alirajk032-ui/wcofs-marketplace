@@ -6,35 +6,36 @@ const blockers = [
   {
     title: "Supabase is not connected",
     detail:
-      "NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY are not set. " +
-      "Every feature that reads or writes real data — accounts, products, " +
-      "cart checkout, dashboards — is wired to real code but has nothing to " +
-      "talk to until the project owner explicitly connects the real " +
-      "Supabase project and sets these as real environment variables.",
+      "NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY / " +
+      "SUPABASE_SERVICE_ROLE_KEY are not set. Every feature that reads or " +
+      "writes real data — accounts, products, cart checkout, dashboards — " +
+      "is wired to real code but has nothing to talk to until the project " +
+      "owner explicitly connects the real Supabase project and sets these " +
+      "as real environment variables. The project's reference and URL are " +
+      "recorded in database/SUPABASE_PROJECT.md for when that happens.",
   },
   {
     title: "No payment provider is connected",
     detail:
       "Checkout creates a real pending_payment order via place_order(), " +
-      "but nothing marks it paid — that requires choosing and integrating " +
-      "a real payment/crypto provider, which has not been decided yet.",
+      "but nothing marks it paid — apply_payment()/apply_refund() are " +
+      "service_role-only and meant to be called by a payment webhook, " +
+      "which requires choosing and integrating a real payment/crypto " +
+      "provider. Not decided yet.",
   },
   {
-    title: "F-02 / F-04 migrations are drafted but not executed",
+    title: "Three real gaps in the frozen SQL have no write path yet",
     detail:
-      "database/migrations/012_f02_service_role_hardening.sql and " +
-      "013_f04_audit_hardening.sql implement the already-approved security " +
-      "designs (two-person ledger adjustment, seller suspend/reinstate, " +
-      "product moderation, role grants, audit triggers). They have not " +
-      "been run against any database, including the disposable local " +
-      "scratch cluster used earlier in this project, because the owner's " +
-      "latest instructions include \"No SQL execution\" without further " +
-      "qualification. Until they are reviewed, approved for execution, and " +
-      "actually run, the functions they define (suspend_seller, " +
-      "approve_product, reject_product, request_role_grant, etc.) do not " +
-      "exist in any database, and the UI buttons that call them will fail " +
-      "with a clear 'function does not exist' error rather than silently " +
-      "doing nothing.",
+      "Confirmed by reading the frozen schema directly, not assumed: (1) " +
+      "a seller can insert a product only as status='draft' and there is " +
+      "no RPC to move it to pending_review; (2) " +
+      "reviewer_list_seller_applications() can read seller applications " +
+      "but there is no RPC to approve/reject one; (3) admin_roles is " +
+      "service_role-only with no RPC to grant or revoke a role. The admin " +
+      "pages show what exists today read-only rather than calling invented " +
+      "functions. See NOT_IMPLEMENTED_YET.md for the full detail. No SQL " +
+      "has been written or executed to close any of these, by explicit " +
+      "instruction.",
   },
   {
     title: "PATCH_F01 is still unmerged",
@@ -42,26 +43,28 @@ const blockers = [
       "The reviewed and tested fix for the available-balance double-spend " +
       "race (database/patches/PATCH_F01_available_balance_holds_UNMERGED.sql) " +
       "has not been merged into the original SQL files, per explicit " +
-      "instruction. Seller balances read from seller_balances can still be " +
-      "wrong in that specific concurrent-withdrawal race until it is.",
+      "instruction. Seller balances read from the seller_balances view can " +
+      "still be wrong in that specific concurrent-withdrawal race until it is.",
   },
   {
-    title: "EIP-55 checksum verification needs a backend worker",
+    title: "EIP-55 checksum worker is built; the database still doesn't check it",
     detail:
-      "Keccak-256 (needed for ERC20/BEP20 address checksums) can't run in " +
-      "Postgres. The withdrawal flow is built to block on " +
-      "address_checksum_status, but nothing currently sets it to " +
-      "'verified' — that needs a small backend worker using a maintained " +
-      "Keccak library, not yet built.",
+      "Postgres has no Keccak-256, so request_withdrawal()'s own comment " +
+      "says the server-side caller must verify EIP-55 before calling it. " +
+      "lib/eip55.ts is a from-scratch, dependency-free Keccak-256 + EIP-55 " +
+      "implementation, verified against the official EIP-55 test vectors " +
+      "and known keccak256 test vectors before being wired in. " +
+      "requestWithdrawal() (lib/api/sellers.ts) runs it for BEP20/ERC20 " +
+      "addresses before ever calling the database, and blocks on a failed " +
+      "checksum — but this is an application-layer check only; the " +
+      "database itself still only validates 0x+40-hex format, not the " +
+      "checksum, exactly as its own comment says.",
   },
   {
-    title: "npm install has not been run / verified",
+    title: "npm install / npm run build",
     detail:
-      "This environment's package-manager network access is restricted, " +
-      "so package.json and all source files were hand-written without " +
-      "being able to run `npm install` or `npm run build` to confirm they " +
-      "install and compile cleanly. Treat this as unverified until someone " +
-      "runs those commands in an environment with registry access.",
+      "See the latest build report for the current result in this " +
+      "environment.",
   },
 ];
 

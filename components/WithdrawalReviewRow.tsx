@@ -2,49 +2,146 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { getBrowserSupabase } from "@/lib/supabase/client";
 
-export default function WithdrawalReviewRow({ withdrawal }: { withdrawal: any }) {
+interface WithdrawalRow {
+  id: string;
+  reference: string;
+  method: "usdt" | "local";
+  amount_usdt: string | number;
+  fee_usdt: string | number;
+  net_usdt: string | number;
+  network: "TRC20" | "BEP20" | "ERC20" | null;
+  destination_address: string | null;
+  currency: string | null;
+  local_amount_minor: number | null;
+  status: string;
+  sellers?: { shop_name: string } | null;
+}
+
+/**
+ * Calls the real `review_withdrawal(p_withdrawal_id, p_decision, p_note,
+ * p_completion_reference)` RPC (database/original/011_business_functions.sql,
+ * frozen) via POST /api/withdrawals/review, which wraps
+ * lib/api/sellers.ts:reviewWithdrawal() server-side (this is a client
+ * component and cannot import that module directly — it pulls in
+ * "server-only" / next/headers via lib/supabase/server.ts). Decision is one of
+ * 'approve' | 'reject' | 'complete' — not a boolean. The database itself
+ * enforces: reject requires a note, complete requires a completion
+ * reference, and a finance_reviewer cannot review a withdrawal from their
+ * own seller account. This UI mirrors those requirements client-side for a
+ * clear error message, but the database is the real authority — a call
+ * that's missing something required, or not permitted, is refused there
+ * regardless of what this form allows through.
+ *
+ * Note: the database does NOT verify the EIP-55 checksum on BEP20/ERC20
+ * addresses (see lib/eip55.ts) — that was already checked when the seller
+ * submitted the request (lib/api/sellers.ts:requestWithdrawal). This review
+ * step only approves/rejects/completes; it does not re-run that check.
+ */
+export default function WithdrawalReviewRow({ withdrawal }: { withdrawal: WithdrawalRow }) {
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [completionReference, setCompletionReference] = useState("");
   const router = useRouter();
-  const checksumBlocked = withdrawal.sellers?.address_checksum_status !== "verified";
 
-  async function decide(approve: boolean) {
-    setLoading(approve ? "approve" : "reject");
+  async function decide(decision: "approve" | "reject" | "complete") {
     setError("");
-    const supabase = getBrowserSupabase();
-    // Calls the real `review_withdrawal` function from
-    // database/original/011_business_functions.sql (frozen v2). Per the
-    // EIP-55 design (STEP5_F05_EIP55_DESIGN.md), that function is expected
-    // to refuse approval when address_checksum_status isn't "verified" —
-    // this UI does not pre-empt that by disabling the button, so the
-    // admin sees the real server-side refusal if they try anyway.
-    const { error } = await supabase.rpc("review_withdrawal", {
-      p_withdrawal_id: withdrawal.id,
-      p_approve: approve,
-    });
-    setLoading(null);
-    if (error) setError(error.message);
-    else router.refresh();
+    if (decision === "reject" && !note.trim()) {
+      setError("A note is required to reject a withdrawal.");
+      return;
+    }
+    if (decision === "complete" && !completionReference.trim()) {
+      setError("A completion reference is required to mark this complete.");
+      return;
+    }
+    setLoading(decision);
+    try {
+      const res = await fetch("/api/withdrawals/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          withdrawalId: withdrawal.id,
+          decision,
+          note: note.trim() || undefined,
+          completionReference: completionReference.trim() || undefined,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setError(body.error ?? "Could not review withdrawal.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(null);
+    }
   }
 
   return (
-    <div className="card p-4">
+    <div className="card space-y-2 p-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="font-medium">{withdrawal.sellers?.business_name ?? "Unknown seller"}</p>
-          <p className="text-sm text-slate-600">{withdrawal.amount} USDT</p>
+          <p className="font-medium">{withdrawal.sellers?.shop_name ?? "Unknown seller"}</p>
+          <p className="text-xs text-slate-500">{withdrawal.reference}</p>
         </div>
-        {checksumBlocked && <span className="badge-blocked">Address unverified</span>}
+        <span className="badge-blocked">{withdrawal.status}</span>
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <div className="mt-3 flex gap-2">
-        <button onClick={() => decide(true)} disabled={!!loading} className="btn-primary !py-1.5 !text-xs">
-          Approve
+
+      <div className="text-sm text-slate-600">
+        <p>
+          {withdrawal.amount_usdt} USDT requested &middot; fee {withdrawal.fee_usdt} &middot; net{" "}
+          {withdrawal.net_usdt}
+        </p>
+        {withdrawal.method === "usdt" ? (
+          <p className="break-all font-mono text-xs">
+            {withdrawal.network}: {withdrawal.destination_address}
+          </p>
+        ) : (
+          <p className="text-xs">
+            Local payout &middot; {withdrawal.currency} {withdrawal.local_amount_minor} (minor units)
+          </p>
+        )}
+      </div>
+
+      <input
+        placeholder="Note (required to reject)"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
+      />
+      <input
+        placeholder="Completion reference (required to complete)"
+        value={completionReference}
+        onChange={(e) => setCompletionReference(e.target.value)}
+        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
+      />
+
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      <div className="flex gap-2">
+        <button
+          onClick={() => decide("approve")}
+          disabled={!!loading}
+          className="btn-primary !py-1.5 !text-xs"
+        >
+          {loading === "approve" ? "Approving..." : "Approve"}
         </button>
-        <button onClick={() => decide(false)} disabled={!!loading} className="btn-secondary !py-1.5 !text-xs">
-          Reject
+        <button
+          onClick={() => decide("reject")}
+          disabled={!!loading}
+          className="btn-secondary !py-1.5 !text-xs"
+        >
+          {loading === "reject" ? "Rejecting..." : "Reject"}
+        </button>
+        <button
+          onClick={() => decide("complete")}
+          disabled={!!loading}
+          className="btn-secondary !py-1.5 !text-xs"
+        >
+          {loading === "complete" ? "Completing..." : "Mark complete"}
         </button>
       </div>
     </div>

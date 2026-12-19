@@ -6,7 +6,9 @@ import SupabaseGate from "@/components/SupabaseGate";
 
 export default function SellerApplyPage() {
   const connected = isSupabaseConfigured();
-  const [businessName, setBusinessName] = useState("");
+  const [shopName, setShopName] = useState("");
+  const [countryCode, setCountryCode] = useState("");
+  const [mainCategory, setMainCategory] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
   const [error, setError] = useState("");
 
@@ -24,14 +26,21 @@ export default function SellerApplyPage() {
         setStatus("error");
         return;
       }
-      // Status starts "pending" — an admin must approve before the seller
-      // can list products, per Rule ("Seller registration with Admin
-      // approval") and the original seller_status enum.
-      const { error } = await supabase
-        .from("sellers")
-        .insert({ profile_id: user.id, business_name: businessName, status: "pending" });
+      // Real insert grant: only (applicant_id, shop_name, country_code,
+      // main_category) — status defaults to 'submitted', and a unique
+      // index allows only one open application per user at a time.
+      const { error } = await supabase.from("seller_applications").insert({
+        applicant_id: user.id,
+        shop_name: shopName,
+        country_code: countryCode.toUpperCase(),
+        main_category: mainCategory,
+      });
       if (error) {
-        setError(error.message);
+        setError(
+          error.code === "23505"
+            ? "You already have an application in review."
+            : error.message
+        );
         setStatus("error");
         return;
       }
@@ -57,8 +66,11 @@ export default function SellerApplyPage() {
       <div className="container-page max-w-md py-16 text-center">
         <h1 className="font-heading mb-2 text-2xl font-bold">Application submitted</h1>
         <p className="text-sm text-slate-600">
-          An admin will review your application. You'll be able to list
-          products once approved.
+          A seller reviewer will review your application. Note: approving
+          it and creating your seller account is a step the frozen
+          database doesn't yet have a function for (see
+          NOT_IMPLEMENTED_YET.md) — this app honestly cannot promise when
+          that will happen.
         </p>
       </div>
     );
@@ -69,11 +81,36 @@ export default function SellerApplyPage() {
       <h1 className="font-heading mb-6 text-2xl font-bold">Apply to sell on WCOFS</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium">Business name</label>
+          <label className="mb-1 block text-sm font-medium">Shop name</label>
           <input
             required
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
+            minLength={3}
+            maxLength={80}
+            value={shopName}
+            onChange={(e) => setShopName(e.target.value)}
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium">Country code (2 letters)</label>
+          <input
+            required
+            minLength={2}
+            maxLength={2}
+            placeholder="e.g. KH, US, BD"
+            value={countryCode}
+            onChange={(e) => setCountryCode(e.target.value)}
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm uppercase"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium">Main category</label>
+          <input
+            required
+            minLength={2}
+            maxLength={60}
+            value={mainCategory}
+            onChange={(e) => setMainCategory(e.target.value)}
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           />
         </div>

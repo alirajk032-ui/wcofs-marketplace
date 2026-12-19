@@ -1,7 +1,7 @@
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import SupabaseGate from "@/components/SupabaseGate";
 import AdminGuard from "@/components/AdminGuard";
-import { getServerSupabase } from "@/lib/supabase/server";
+import { listPendingWithdrawals, listRecentOrders } from "@/lib/api/admin";
 import WithdrawalReviewRow from "@/components/WithdrawalReviewRow";
 
 export default async function AdminOrdersPage() {
@@ -15,31 +15,21 @@ export default async function AdminOrdersPage() {
     );
   }
   return (
-    <AdminGuard>
+    <AdminGuard require="finance_reviewer">
       <AdminOrdersContent />
     </AdminGuard>
   );
 }
 
 async function AdminOrdersContent() {
-  const supabase = getServerSupabase();
-  const { data: withdrawals } = await supabase
-    .from("withdrawal_requests")
-    .select("*, sellers(business_name, address_checksum_status)")
-    .eq("status", "requested")
-    .order("requested_at", { ascending: true });
-
-  const { data: recentOrders } = await supabase
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { data: withdrawals } = await listPendingWithdrawals();
+  const { data: recentOrders } = await listRecentOrders(50);
 
   return (
     <div className="container-page py-8">
       <h1 className="font-heading mb-6 text-2xl font-bold">Withdrawal requests</h1>
       <div className="space-y-2">
-        {(withdrawals ?? []).map((w: any) => (
+        {(withdrawals ?? []).map((w) => (
           <WithdrawalReviewRow key={w.id} withdrawal={w} />
         ))}
         {(!withdrawals || withdrawals.length === 0) && (
@@ -51,11 +41,16 @@ async function AdminOrdersContent() {
       <div className="space-y-1">
         {(recentOrders ?? []).map((order) => (
           <div key={order.id} className="flex justify-between border-b border-slate-100 py-2 text-sm">
-            <span>#{order.id.slice(0, 8)}</span>
-            <span>{order.total_amount} {order.currency_code}</span>
+            <span>{order.order_ref}</span>
+            <span>
+              {order.total_usdt} USDT ({order.display_currency})
+            </span>
             <span className="text-slate-500">{order.status}</span>
           </div>
         ))}
+        {(!recentOrders || recentOrders.length === 0) && (
+          <p className="text-sm text-slate-500">No orders yet.</p>
+        )}
       </div>
     </div>
   );

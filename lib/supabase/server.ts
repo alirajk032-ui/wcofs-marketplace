@@ -12,15 +12,19 @@ import "server-only";
  *    signed-in buyer, etc).
  *
  *  - getServiceRoleSupabase(): uses SUPABASE_SERVICE_ROLE_KEY, which
- *    bypasses Row Level Security entirely. Per the F-02 design
- *    (security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md), this must be
- *    used as little as possible and never for seller-balance, product, or
- *    role writes — those go through the two-person-approval SQL functions
- *    instead, called via getServerSupabase() as the acting admin, not via
- *    service_role. This factory exists only for operations that
- *    genuinely cannot run under any user's RLS (e.g. a payment-provider
- *    webhook with no logged-in user), and every call site using it must
- *    say so in a comment, per that design doc.
+ *    bypasses Row Level Security entirely. In the frozen schema, the only
+ *    functions that require service_role are apply_payment(),
+ *    apply_refund(), and expire_unpaid_orders() — all meant to be called
+ *    by a payment-provider webhook or a scheduled job, never by a
+ *    logged-in user's own request. This codebase does not call any of
+ *    them yet (no payment provider is integrated — see app/status), so
+ *    this factory currently has no call sites; it exists ready for the
+ *    webhook handler that integrating a payment provider will need. It
+ *    must never be used for anything an authenticated user's own RLS
+ *    already covers (reading products, placing orders, requesting a
+ *    withdrawal, reviewing one as finance_reviewer, etc.) — those all go
+ *    through getServerSupabase() so the database's own RLS and role
+ *    checks keep applying.
  */
 
 import { createServerClient } from "@supabase/ssr";

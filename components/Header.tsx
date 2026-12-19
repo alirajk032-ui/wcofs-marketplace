@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { getCurrentProfile } from "@/lib/api/auth";
+import { getCurrentProfile, getMyAdminRoles } from "@/lib/api/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import CartBadge from "@/components/CartBadge";
 
 export default async function Header() {
   const connected = isSupabaseConfigured();
-  const profile = connected ? await safeProfile() : null;
+  const { profile, roles } = connected ? await safeIdentity() : { profile: null, roles: [] };
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -28,9 +28,10 @@ export default async function Header() {
           <Link href="/seller/apply" className="hover:text-brand-500">
             Sell on WCOFS
           </Link>
-          {profile?.role === "admin" && (
+          {/* Roles live in admin_roles, not on profiles — see lib/api/auth.ts. */}
+          {roles.length > 0 && (
             <Link href="/admin/dashboard" className="hover:text-brand-500">
-              Admin
+              Staff
             </Link>
           )}
         </nav>
@@ -54,10 +55,12 @@ export default async function Header() {
   );
 }
 
-async function safeProfile() {
+async function safeIdentity() {
   try {
-    return await getCurrentProfile();
+    const profile = await getCurrentProfile();
+    const roles = profile ? await getMyAdminRoles() : [];
+    return { profile, roles };
   } catch {
-    return null;
+    return { profile: null, roles: [] };
   }
 }

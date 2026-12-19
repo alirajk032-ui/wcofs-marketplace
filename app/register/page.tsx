@@ -20,17 +20,20 @@ export default function RegisterPage() {
     setError("");
     try {
       const supabase = getBrowserSupabase();
-      // The profile row with role='buyer' is created server-side by a
-      // database trigger on auth.users in the original schema (see
-      // database/original) — this client call only creates the auth user.
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { display_name: displayName } },
-      });
+      // The matching `profiles` row is created server-side by the real
+      // private.handle_new_user() trigger on auth.users, and it inserts
+      // ONLY `id` — display_name is NOT set from signUp's `options.data`
+      // (that trigger never reads it). So if email confirmation is off and
+      // a session comes back immediately, update display_name separately
+      // (authenticated holds an UPDATE grant on it); otherwise it's left
+      // for the user to set from "My account" after confirming their email.
+      const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) {
         setError(error.message);
         return;
+      }
+      if (data.session) {
+        await supabase.from("profiles").update({ display_name: displayName }).eq("id", data.user!.id);
       }
       setDone(true);
     } finally {

@@ -2,8 +2,7 @@ import Link from "next/link";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import SupabaseGate from "@/components/SupabaseGate";
 import { getCurrentProfile } from "@/lib/api/auth";
-import { getServerSupabase } from "@/lib/supabase/server";
-import { getSellerBalance } from "@/lib/api/sellers";
+import { getMySeller, getMySellerApplications, getSellerBalance } from "@/lib/api/sellers";
 
 export default async function SellerDashboardPage() {
   if (!isSupabaseConfigured()) {
@@ -19,38 +18,39 @@ export default async function SellerDashboardPage() {
   const profile = await getCurrentProfile();
   if (!profile) return <div className="container-page py-8">Not signed in.</div>;
 
-  const supabase = getServerSupabase();
-  const { data: seller } = await supabase
-    .from("sellers")
-    .select("*")
-    .eq("profile_id", profile.id)
-    .single();
+  const { data: seller } = await getMySeller(profile.id);
 
   if (!seller) {
+    const { data: applications } = await getMySellerApplications(profile.id);
+    const latest = applications?.[0];
     return (
       <div className="container-page py-8">
-        <p className="text-sm text-slate-600">
-          You don't have a seller account yet.{" "}
-          <Link href="/seller/apply" className="text-brand-600 underline">
-            Apply here
-          </Link>
-          .
-        </p>
+        <h1 className="font-heading mb-4 text-2xl font-bold">Seller dashboard</h1>
+        {latest ? (
+          <div className="card max-w-md p-4">
+            <p className="text-sm text-slate-600">Your application: {latest.shop_name}</p>
+            <span className="badge-blocked mt-2 inline-block">{latest.status}</span>
+            {latest.applicant_message && (
+              <p className="mt-2 text-sm text-slate-600">{latest.applicant_message}</p>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-slate-600">
+            You don't have a seller account yet.{" "}
+            <Link href="/seller/apply" className="text-brand-600 underline">
+              Apply here
+            </Link>
+            .
+          </p>
+        )}
       </div>
     );
   }
 
-  if (seller.status !== "active") {
+  if (seller.account_status !== "active") {
     return (
       <div className="container-page py-8">
-        <span className="badge-blocked">Status: {seller.status}</span>
-        <p className="mt-2 text-sm text-slate-600">
-          {seller.status === "pending" &&
-            "Your seller application is awaiting admin approval."}
-          {seller.status === "suspended" &&
-            `Your seller account is suspended${seller.suspended_reason ? `: ${seller.suspended_reason}` : "."}`}
-          {seller.status === "rejected" && "Your seller application was rejected."}
-        </p>
+        <span className="badge-blocked">Account status: {seller.account_status}</span>
       </div>
     );
   }
@@ -63,15 +63,15 @@ export default async function SellerDashboardPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="card p-4">
           <p className="text-xs text-slate-500">Available balance</p>
-          <p className="text-xl font-semibold">{balance?.available_balance ?? "—"}</p>
+          <p className="text-xl font-semibold">{balance?.available_usdt ?? "—"} USDT</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs text-slate-500">Business</p>
-          <p className="text-xl font-semibold">{seller.business_name}</p>
+          <p className="text-xs text-slate-500">Shop</p>
+          <p className="text-xl font-semibold">{seller.shop_name}</p>
         </div>
         <div className="card p-4">
           <p className="text-xs text-slate-500">Status</p>
-          <p className="text-xl font-semibold capitalize">{seller.status}</p>
+          <p className="text-xl font-semibold capitalize">{seller.account_status}</p>
         </div>
       </div>
       <div className="flex gap-3">

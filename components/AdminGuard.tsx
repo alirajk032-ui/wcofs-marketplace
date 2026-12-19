@@ -1,20 +1,38 @@
 import type { ReactNode } from "react";
-import { getCurrentProfile } from "@/lib/api/auth";
+import { getCurrentProfile, getMyAdminRoles, hasRole } from "@/lib/api/auth";
+import type { AdminRole } from "@/lib/types/database";
 
 /**
- * Role check for admin pages. Middleware already redirects unauthenticated
- * visitors to /login; this additionally blocks a signed-in non-admin from
- * seeing admin content (middleware doesn't read `profiles.role`, so this
- * is the real enforcement point for the role, backed by RLS on the server
- * queries each page makes).
+ * Role check for staff pages. Roles live in admin_roles (see
+ * lib/api/auth.ts), not on profiles — there is no single "admin" role in
+ * the frozen schema. Pass the specific role each page actually needs
+ * (matching the real RLS policy / function role check it relies on), so
+ * the UI's gate matches the database's gate instead of just hiding a page
+ * that would still 403 from Postgres.
  */
-export default async function AdminGuard({ children }: { children: ReactNode }) {
+export default async function AdminGuard({
+  children,
+  require,
+}: {
+  children: ReactNode;
+  require: AdminRole;
+}) {
   const profile = await getCurrentProfile();
-  if (!profile || profile.role !== "admin") {
+  if (!profile) {
+    return (
+      <div className="container-page py-16 text-center">
+        <p className="text-sm text-slate-600">Sign in with a staff account to view this page.</p>
+      </div>
+    );
+  }
+  const roles = await getMyAdminRoles();
+  if (!hasRole(roles, require)) {
     return (
       <div className="container-page py-16 text-center">
         <p className="text-sm text-slate-600">
-          You need an admin account to view this page.
+          This page needs the <code>{require}</code> role (or{" "}
+          <code>super_admin</code>), which your account doesn't currently
+          have.
         </p>
       </div>
     );

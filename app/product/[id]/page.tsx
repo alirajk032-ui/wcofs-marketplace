@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import SupabaseGate from "@/components/SupabaseGate";
-import { getProduct } from "@/lib/api/products";
+import { getProduct } from "@/lib/api/catalog";
 import AddToCartButton from "@/components/AddToCartButton";
 
 export default async function ProductPage({ params }: { params: { id: string } }) {
@@ -26,13 +26,21 @@ export default async function ProductPage({ params }: { params: { id: string } }
         No image yet
       </div>
       <div>
-        <h1 className="font-heading text-2xl font-bold text-slate-900">{product.title}</h1>
-        <p className="mt-2 text-xl font-semibold text-brand-600">
-          {product.price} {product.currency_code}
-        </p>
+        <h1 className="font-heading text-2xl font-bold text-slate-900">{product.name}</h1>
+        <p className="mt-2 text-xl font-semibold text-brand-600">{product.base_price_usdt} USDT</p>
+        {product.status !== "approved" && (
+          <span className="badge-blocked mt-2 inline-block">Status: {product.status}</span>
+        )}
         <p className="mt-4 whitespace-pre-line text-sm text-slate-600">{product.description}</p>
+        {product.moderation_note && (
+          <p className="mt-2 text-xs text-amber-700">Moderator note: {product.moderation_note}</p>
+        )}
         <div className="mt-6">
-          <AddToCartButton product={product} />
+          {product.status === "approved" ? (
+            <AddToCartButton product={product} />
+          ) : (
+            <p className="text-sm text-slate-500">Not available for purchase.</p>
+          )}
         </div>
       </div>
     </div>

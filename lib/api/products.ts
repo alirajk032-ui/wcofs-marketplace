@@ -1,78 +1,42 @@
 import { getServerSupabase } from "@/lib/supabase/server";
 
-/** Public catalog read: only `status = 'active'` products, as RLS on the
- * frozen schema already restricts (this query doesn't re-implement that
- * check, it relies on it — see database/original for the policy). */
-export async function listActiveProducts(opts?: { search?: string; limit?: number }) {
-  const supabase = getServerSupabase();
-  let query = supabase
-    .from("products")
-    .select("*")
-    .eq("status", "active")
-    .order("created_at", { ascending: false })
-    .limit(opts?.limit ?? 24);
-
-  if (opts?.search) {
-    query = query.ilike("title", `%${opts.search}%`);
-  }
-  return query;
-}
-
-export async function getProduct(id: string) {
-  const supabase = getServerSupabase();
-  return supabase.from("products").select("*").eq("id", id).single();
-}
-
-/** Seller's own products, any status — RLS restricts this to rows the
- * caller's seller_id owns. */
+/** Seller's own products, any status — RLS (`products_seller_read_own`)
+ * restricts this to rows the caller's own seller_id owns. */
 export async function listSellerProducts(sellerId: string) {
   const supabase = getServerSupabase();
   return supabase
     .from("products")
-    .select("*")
+    .select(
+      "id, seller_id, category_id, name, description, base_price_usdt, listing_currency, listing_amount_minor, stock, status, moderation_note, moderated_at, created_at, updated_at"
+    )
     .eq("seller_id", sellerId)
     .order("created_at", { ascending: false });
 }
 
-export async function createProduct(input: {
+/**
+ * Creates a new product. The real insert policy (`products_seller_insert`)
+ * REQUIRES status = 'draft' literally — a seller cannot insert any other
+ * status, and the authenticated UPDATE grant does not include `status` at
+ * all. That means there is currently no way, with the grants and
+ * functions that exist in the frozen schema, for a seller to move a
+ * product from draft to pending_review themselves, and no way for a
+ * product_moderator to move it to approved/rejected either (the
+ * moderator's only policy is `products_moderator_read` — read-only).
+ *
+ * This is a real, pre-existing gap in the frozen SQL, not something this
+ * app invents a workaround for. See NOT_IMPLEMENTED_YET.md.
+ */
+export async function createDraftProduct(input: {
   seller_id: string;
-  title: string;
+  category_id: string;
+  name: string;
   description: string;
-  price: string;
-  currency_code: string;
+  base_price_usdt: string;
 }) {
   const supabase = getServerSupabase();
-  // New products land in "pending_review" per the F-02 moderation design
-  // (security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md) — a seller can
-  // never self-publish directly to "active".
   return supabase
     .from("products")
-    .insert({ ...input, status: "pending_review" })
+    .insert({ ...input, status: "draft" as const })
     .select()
     .single();
-}
-
-/**
- * Wraps the F-02-designed `approve_product` / `reject_product` functions
- * (security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md section on product
- * moderation). THESE SQL FUNCTIONS DO NOT EXIST YET — they are drafted in
- * database/migrations/012_f02_service_role_hardening.sql but that file has
- * not been executed anywhere, per the owner's explicit "no SQL execution"
- * rule. Calling this against a live Supabase project today would fail with
- * "function approve_product does not exist" until that migration is
- * reviewed, approved, and actually run. It is included now so the admin UI
- * has a real, correctly-shaped call site to wire up the moment that
- * happens, instead of a second round of guessing the contract later.
- */
-export async function approveProduct(productId: string) {
-  const supabase = getServerSupabase();
-  return supabase.rpc("approve_product", { p_product_id: productId } as never);
-}
-
-export async function rejectProduct(productId: string, reason: string) {
-  const supabase = getServerSupabase();
-  return supabase.rpc("reject_product", {
-    p_product_id: productId,
-    p_reason: reason,
-  } as never);
 }

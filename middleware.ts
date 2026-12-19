@@ -9,8 +9,13 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
  * NOT pretend everyone is logged out silently — it lets requests through
  * but the pages themselves (via getCurrentProfile()) show a clear
  * "Supabase not connected" state rather than a fake dashboard. Once
- * Supabase is connected, this middleware enforces real role checks by
- * reading the user's session and `profiles.role`.
+ * Supabase is connected, this middleware only checks that a session
+ * exists (redirecting signed-out visitors to /login). There is no "role"
+ * column on profiles in the frozen schema to check here — the specific
+ * admin_roles role each staff page needs is checked by AdminGuard, inside
+ * the page itself (lib/api/auth.ts:getMyAdminRoles/hasRole), since that
+ * check needs a per-page required role, not a single admin/not-admin
+ * split.
  */
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });

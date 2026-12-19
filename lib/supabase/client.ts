@@ -1,7 +1,25 @@
-"use client";
-
 /**
- * Browser-side Supabase client factory.
+ * Browser-side Supabase client factory, plus two exports
+ * (`isSupabaseConfigured`, `SupabaseNotConfiguredError`) that are pure and
+ * environment-agnostic — safe to import from Server Components, Client
+ * Components, and route handlers alike.
+ *
+ * Deliberately NOT marked "use client": this file is imported by many
+ * Server Components (Header, every app/**\/page.tsx) purely for
+ * `isSupabaseConfigured()`. A "use client" directive here previously made
+ * Next.js treat every export — including that plain function — as a
+ * client-reference needing a server-side proxy, which crashed with
+ * `TypeError: (0, x.jv) is not a function` the moment a Server Component
+ * tried to call it directly (confirmed by inspecting the built chunk: the
+ * import resolved to `createProxy(...)`, a React Server Components
+ * client-reference marker, not a callable function). Only
+ * `getBrowserSupabase()` actually needs to run in the browser, and every
+ * current call site of it already lives inside a file that has its own
+ * "use client" directive (app/login, app/register,
+ * components/NewProductForm, components/WithdrawalForm), which is what
+ * actually establishes a client boundary in the Next.js App Router — a
+ * directive on a leaf utility module like this one is neither necessary
+ * nor correct.
  *
  * PREPARED, NOT CONNECTED: this reads NEXT_PUBLIC_SUPABASE_URL and
  * NEXT_PUBLIC_SUPABASE_ANON_KEY from the environment. Until the project

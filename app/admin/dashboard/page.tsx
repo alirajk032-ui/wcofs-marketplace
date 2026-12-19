@@ -16,7 +16,7 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <AdminGuard>
+    <AdminGuard require="support">
       <AdminDashboardContent />
     </AdminGuard>
   );
@@ -24,9 +24,16 @@ export default async function AdminDashboardPage() {
 
 async function AdminDashboardContent() {
   const supabase = getServerSupabase();
-  const [{ count: pendingSellers }, { count: pendingProducts }, { count: openWithdrawals }] =
+  // Counts use real status enums: seller_applications ('submitted' /
+  // 'under_review'), products ('pending_review'), withdrawal_requests
+  // ('pending_review') — not the invented 'pending'/'requested' values
+  // used in an earlier, incorrect version of this page.
+  const [{ count: openApplications }, { count: pendingProducts }, { count: openWithdrawals }] =
     await Promise.all([
-      supabase.from("sellers").select("*", { count: "exact", head: true }).eq("status", "pending"),
+      supabase
+        .from("seller_applications")
+        .select("*", { count: "exact", head: true })
+        .in("status", ["submitted", "under_review"]),
       supabase
         .from("products")
         .select("*", { count: "exact", head: true })
@@ -34,7 +41,7 @@ async function AdminDashboardContent() {
       supabase
         .from("withdrawal_requests")
         .select("*", { count: "exact", head: true })
-        .eq("status", "requested"),
+        .eq("status", "pending_review"),
     ]);
 
   return (
@@ -42,8 +49,8 @@ async function AdminDashboardContent() {
       <h1 className="font-heading mb-6 text-2xl font-bold">Admin dashboard</h1>
       <div className="grid gap-4 sm:grid-cols-3">
         <Link href="/admin/sellers" className="card p-4 hover:shadow-md">
-          <p className="text-xs text-slate-500">Pending seller applications</p>
-          <p className="text-2xl font-semibold">{pendingSellers ?? 0}</p>
+          <p className="text-xs text-slate-500">Open seller applications</p>
+          <p className="text-2xl font-semibold">{openApplications ?? 0}</p>
         </Link>
         <Link href="/admin/products" className="card p-4 hover:shadow-md">
           <p className="text-xs text-slate-500">Products awaiting review</p>
@@ -56,17 +63,16 @@ async function AdminDashboardContent() {
       </div>
       <div className="mt-4">
         <Link href="/admin/users" className="btn-secondary">
-          Manage users &amp; roles
+          View admin roles
         </Link>
       </div>
       <div className="mt-6 card border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-        Ledger adjustments, seller suspension and role grants use the
-        two-person-approval functions designed in
-        security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md. Those SQL
-        functions are drafted in database/migrations/012 but not yet
-        executed anywhere (see README_APP.md), so the corresponding admin
-        actions below are shown but will fail against a live database until
-        that migration is reviewed and applied.
+        Three real, pre-existing gaps in the frozen schema mean some of what's
+        listed above is read-only for now: there's no RPC to approve/reject a
+        product, none to decide a seller application, and none to grant or
+        revoke an admin role. No SQL has been written or executed to add
+        these — see <code>NOT_IMPLEMENTED_YET.md</code> for exactly what's
+        missing and why.
       </div>
     </div>
   );

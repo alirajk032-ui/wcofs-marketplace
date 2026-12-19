@@ -1,7 +1,7 @@
 import ProductCard from "@/components/ProductCard";
 import SupabaseGate from "@/components/SupabaseGate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { listActiveProducts } from "@/lib/api/products";
+import { listApprovedProducts } from "@/lib/api/catalog";
 
 export const metadata = { title: "Shop" };
 
@@ -45,7 +45,7 @@ export default async function ShopPage({
 }
 
 async function safeProducts(q?: string) {
-  const { data, error } = await listActiveProducts({ search: q, limit: 48 });
+  const { data, error } = await listApprovedProducts({ search: q, limit: 48 });
   if (error) return [];
   return data ?? [];
 }

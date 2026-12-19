@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useCart } from "@/lib/cart";
 import type { Product } from "@/lib/types/database";
 
-export default function AddToCartButton({ product }: { product: Product }) {
+export default function AddToCartButton({
+  product,
+}: {
+  product: Pick<Product, "id" | "name" | "base_price_usdt">;
+}) {
   const { addLine } = useCart();
   const [added, setAdded] = useState(false);
 
@@ -14,9 +18,8 @@ export default function AddToCartButton({ product }: { product: Product }) {
       onClick={() => {
         addLine({
           product_id: product.id,
-          title: product.title,
-          unit_price: Number(product.price),
-          currency_code: product.currency_code,
+          name: product.name,
+          unit_price_usdt: Number(product.base_price_usdt),
         });
         setAdded(true);
         setTimeout(() => setAdded(false), 1500);

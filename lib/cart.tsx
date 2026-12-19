@@ -18,11 +18,14 @@ import {
   type ReactNode,
 } from "react";
 
+// All prices in the frozen schema are base_price_usdt — there is no
+// per-product currency_code column. The buyer picks a display currency
+// only at checkout (place_order's p_display_currency); the cart itself
+// always deals in USDT.
 export interface CartLine {
   product_id: string;
-  title: string;
-  unit_price: number;
-  currency_code: string;
+  name: string;
+  unit_price_usdt: number;
   quantity: number;
 }
 
@@ -89,7 +92,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => setLines([]), []);
 
   const subtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + l.unit_price * l.quantity, 0),
+    () => lines.reduce((sum, l) => sum + l.unit_price_usdt * l.quantity, 0),
     [lines]
   );
 

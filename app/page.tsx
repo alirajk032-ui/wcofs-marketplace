@@ -2,7 +2,7 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import SupabaseGate from "@/components/SupabaseGate";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { listActiveProducts } from "@/lib/api/products";
+import { listApprovedProducts } from "@/lib/api/catalog";
 
 export default async function HomePage() {
   const connected = isSupabaseConfigured();
@@ -55,7 +55,7 @@ export default async function HomePage() {
 }
 
 async function safeProducts() {
-  const { data, error } = await listActiveProducts({ limit: 8 });
+  const { data, error } = await listApprovedProducts({ limit: 8 });
   if (error) return [];
   return data ?? [];
 }
