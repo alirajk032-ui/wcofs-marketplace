@@ -15,9 +15,9 @@ export default function RefundPolicyPage() {
 
       <h2 className="mt-6 font-heading text-lg font-semibold text-slate-900">Eligibility</h2>
       <p className="mt-2">
-        Specific eligibility windows and conditions (e.g. "within N days of
-        delivery") are open business decisions and have not been approved
-        — flagged rather than invented, per this project's standing rule
+        Specific eligibility windows and conditions (e.g. &quot;within N days of
+        delivery&quot;) are open business decisions and have not been approved
+        — flagged rather than invented, per this project&apos;s standing rule
         against inventing business rules.
       </p>
 
@@ -25,7 +25,7 @@ export default function RefundPolicyPage() {
         Refund-retry behaviour
       </h2>
       <p className="mt-2">
-        If a refund fails partway through (e.g. the payment provider's
+        If a refund fails partway through (e.g. the payment provider&apos;s
         side fails after our side records it), the retry design in{" "}
         <code>security/design/STEP6_F06_REFUND_RETRY_DESIGN.md</code>{" "}
         proposes a separate retry-tracking table rather than reopening the

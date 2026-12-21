@@ -36,7 +36,7 @@ export default async function SellerDashboardPage() {
           </div>
         ) : (
           <p className="text-sm text-slate-600">
-            You don't have a seller account yet.{" "}
+            You don&apos;t have a seller account yet.{" "}
             <Link href="/seller/apply" className="text-brand-600 underline">
               Apply here
             </Link>

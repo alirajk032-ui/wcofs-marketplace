@@ -11,6 +11,18 @@ create, modify, execute or test any SQL migrations this round. They are
 recorded here so the UI's honesty about them is traceable to something
 concrete.
 
+**Update (this stage):** all three gaps below now have a reviewed,
+schema-correct design (`security/design/STEP8_SCHEMA_GAPS_DESIGN.md`,
+plus the pre-existing D-4/D-5 designs in
+`security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md`) and a built UI
+that calls the proposed functions by name. **No SQL has been created,
+modified or executed for any of them** — every call below is expected
+to fail (cleanly, with an honest "needs database changes that haven't
+been authorized yet" message; see `lib/api/proposed-rpc.ts`) until a
+human reviews the design doc and an explicitly authorized migration
+implements it for real. This is "designed + UI built, pending SQL
+authorization," not "nothing built."
+
 ## 1. No way to move a product out of `draft`
 
 `products_seller_insert` requires `status = 'draft'` literally, and the
@@ -22,10 +34,18 @@ that exist today, no one — not the seller, not a moderator — can move a
 product from `draft` to `pending_review` to `approved`.** A product can
 only ever be created and left in `draft`.
 
-What this app does about it: creates real `draft` products
-(`lib/api/products.ts`), and the seller UI says plainly that submission
-for review isn't possible yet — it does not add an UPDATE call that
-would just fail, and it does not invent a new RPC name.
+Design: `submit_product_for_review(p_product_id)` in
+`security/design/STEP8_SCHEMA_GAPS_DESIGN.md` (Gap 1), plus the existing
+`approve_product`/`reject_product` design (D-4) in
+`STEP3_F02_SERVICE_ROLE_DESIGN_v2.md`.
+
+What this app does about it: a "Submit for review" button on
+`app/seller/products/page.tsx` for `draft`-status products
+(`lib/api/products.ts:submitProductForReview`), and Approve/Reject
+actions on `components/ProductModerationRow.tsx`
+(`lib/api/admin.ts:decideProduct`) — both call the proposed, not-yet-real
+RPCs via `lib/api/proposed-rpc.ts` and surface the "not authorized yet"
+message rather than a raw SQL error.
 
 ## 2. No decision function for seller applications
 
@@ -39,25 +59,39 @@ holding `all` — so this is designed to be handled outside the app's
 RLS-safe RPC surface for now (an internal/manual process, or a future
 designed-and-approved RPC), not a client-callable action.
 
-What this app does about it: the admin "Seller applications" page lists
-real pending applications (read-only) and says plainly that approving
-one isn't wired to anything, rather than a button that fails.
+Design: `decide_seller_application(p_application_id, p_decision,
+p_reason)` in `STEP8_SCHEMA_GAPS_DESIGN.md` (Gap 2). That document flags
+an **open, unresolved question**: whether this decision should require
+two-person approval like role grants — it currently follows the
+single-reviewer precedent of the real, live `review_withdrawal` RPC
+rather than inventing a two-person requirement nobody asked for.
+
+What this app does about it: Approve/Reject actions on
+`components/SellerModerationRow.tsx`
+(`lib/api/admin.ts:decideSellerApplication`), calling the proposed RPC
+and surfacing the "not authorized yet" message rather than a raw error.
 
 ## 3. No role-grant/revoke function
 
 `admin_roles` is `revoke all ... from anon, authenticated` /
 `grant all ... to service_role` only. A signed-in user can read their own
 rows (or, if `super_admin`, everyone's), but there is no RPC to add or
-remove a role. The design-level proposal for a two-person-approval
-version of this (`request_role_grant`/`approve_role_grant`) exists in an
-earlier design document, but it was drafted against invented
-column/table names from an earlier, uncorrected pass of this app — it
-needs to be re-checked against the real schema before it's implemented,
-and no SQL for it has been written this round either way.
+remove a role.
 
-What this app does about it: the admin "Users" page lists current
-`admin_roles` rows (super_admin only, matching the real RLS) and says
-plainly that granting/revoking isn't wired to anything yet.
+Design: the two-person `request_role_grant`/`approve_role_grant` +
+`role_grant_requests` design (D-5 in
+`STEP3_F02_SERVICE_ROLE_DESIGN_v2.md`), re-confirmed against the real
+schema's column names (`admin_roles(user_id, role, granted_by,
+granted_at)`) in `STEP8_SCHEMA_GAPS_DESIGN.md` (Gap 3). **Revoke** has no
+design yet even after this — only grant.
+
+What this app does about it: the admin "Users" page
+(`app/admin/users/page.tsx`) still lists current `admin_roles` rows
+read-only, and adds a request form + pending-approval queue
+(`components/RoleGrantRequestPanel.tsx`,
+`lib/api/admin.ts:requestRoleGrant/approveRoleGrant/listRoleGrantRequests`)
+that calls the proposed RPCs/table and surfaces the "not authorized yet"
+message rather than a raw error.
 
 ## Why this is being surfaced now
 

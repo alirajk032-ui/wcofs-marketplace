@@ -68,7 +68,7 @@ export default function SellerApplyPage() {
         <p className="text-sm text-slate-600">
           A seller reviewer will review your application. Note: approving
           it and creating your seller account is a step the frozen
-          database doesn't yet have a function for (see
+          database doesn&apos;t yet have a function for (see
           NOT_IMPLEMENTED_YET.md) — this app honestly cannot promise when
           that will happen.
         </p>

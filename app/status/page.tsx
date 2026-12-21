@@ -31,11 +31,14 @@ const blockers = [
       "no RPC to move it to pending_review; (2) " +
       "reviewer_list_seller_applications() can read seller applications " +
       "but there is no RPC to approve/reject one; (3) admin_roles is " +
-      "service_role-only with no RPC to grant or revoke a role. The admin " +
-      "pages show what exists today read-only rather than calling invented " +
-      "functions. See NOT_IMPLEMENTED_YET.md for the full detail. No SQL " +
+      "service_role-only with no RPC to grant or revoke a role. All three " +
+      "now have a reviewed design (security/design/STEP8_SCHEMA_GAPS_DESIGN.md " +
+      "and STEP3_F02_SERVICE_ROLE_DESIGN_v2.md) and a built UI that calls " +
+      "the proposed functions by name (submit for review, approve/reject, " +
+      "role-grant request/approve) — every one of those calls is expected " +
+      "to fail cleanly with a 'not authorized yet' message, since no SQL " +
       "has been written or executed to close any of these, by explicit " +
-      "instruction.",
+      "instruction. See NOT_IMPLEMENTED_YET.md for the full detail.",
   },
   {
     title: "PATCH_F01 is still unmerged",

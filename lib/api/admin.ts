@@ -1,5 +1,20 @@
 import { getServerSupabase } from "@/lib/supabase/server";
 import type { SellerApplicationStatus } from "@/lib/types/database";
+import { callProposedRpc, selectFromProposedTable } from "@/lib/api/proposed-rpc";
+
+/** Shape of a row in the PROPOSED `role_grant_requests` table (D-5 in
+ * security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md). The table does
+ * not exist in the frozen SQL yet — this type describes the design, not
+ * an authoritative schema entry (see lib/types/database.ts's own header
+ * comment on why speculative shapes are kept out of that file). */
+export interface RoleGrantRequestRow {
+  id: string;
+  user_id: string;
+  role: string;
+  status: string;
+  requested_by?: string | null;
+  created_at?: string;
+}
 
 /**
  * Calls the real `reviewer_list_seller_applications(p_status)` RPC
@@ -84,4 +99,105 @@ export async function listOpenSellerApplications() {
     data: data.filter((a) => a.status === "submitted" || a.status === "under_review"),
     error: null,
   };
+}
+
+/**
+ * Calls the PROPOSED `approve_product` / `reject_product` RPCs designed
+ * in security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md (D-4). Not yet
+ * implemented in the frozen SQL — see lib/api/proposed-rpc.ts. `reason`
+ * is required by the design when `decision === "reject"`; this function
+ * does not enforce that client-side beyond passing it through, since the
+ * real enforcement will live in the (not yet written) SQL function.
+ */
+export async function decideProduct(
+  productId: string,
+  decision: "approve" | "reject",
+  reason?: string
+) {
+  const supabase = getServerSupabase();
+  const fn = decision === "approve" ? "approve_product" : "reject_product";
+  return callProposedRpc(supabase, fn, {
+    p_product_id: productId,
+    ...(reason ? { p_reason: reason } : {}),
+  });
+}
+
+/**
+ * Calls the PROPOSED `decide_seller_application(p_application_id,
+ * p_decision, p_reason)` RPC designed in
+ * security/design/STEP8_SCHEMA_GAPS_DESIGN.md (Gap 2). Not yet
+ * implemented in the frozen SQL — see lib/api/proposed-rpc.ts. That
+ * design document flags, as an explicit open question, whether this
+ * decision should require two-person approval like role grants; this
+ * function calls the single-reviewer shape described there (following
+ * the precedent of the real, live `review_withdrawal` RPC) and is NOT a
+ * decision that a two-person flow is unnecessary — see the design doc.
+ */
+export async function decideSellerApplication(
+  applicationId: string,
+  decision: "approve" | "reject",
+  reason?: string
+) {
+  const supabase = getServerSupabase();
+  return callProposedRpc(supabase, "decide_seller_application", {
+    p_application_id: applicationId,
+    p_decision: decision,
+    p_reason: reason ?? null,
+  });
+}
+
+/**
+ * Calls the PROPOSED `request_role_grant(p_user_id, p_role)` RPC
+ * designed in security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md (D-5)
+ * and re-confirmed in STEP8_SCHEMA_GAPS_DESIGN.md (Gap 3). Not yet
+ * implemented in the frozen SQL — see lib/api/proposed-rpc.ts. This is
+ * the first step of the two-person flow: it only records a pending
+ * request in the (also not-yet-existing) role_grant_requests table and
+ * grants nothing by itself.
+ */
+export async function requestRoleGrant(userId: string, role: string) {
+  const supabase = getServerSupabase();
+  return callProposedRpc(supabase, "request_role_grant", {
+    p_user_id: userId,
+    p_role: role,
+  });
+}
+
+/**
+ * Calls the PROPOSED `approve_role_grant(p_request_id, p_decision,
+ * p_note)` RPC designed alongside request_role_grant above. The design
+ * requires the approver to be a different person than the requester
+ * (no self-approval) and, on approve, writes the real admin_roles row
+ * (user_id, role, granted_by, granted_at) once implemented. Not yet
+ * implemented in the frozen SQL — see lib/api/proposed-rpc.ts.
+ */
+export async function approveRoleGrant(
+  requestId: string,
+  decision: "approve" | "reject",
+  note?: string
+) {
+  const supabase = getServerSupabase();
+  return callProposedRpc(supabase, "approve_role_grant", {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_note: note ?? null,
+  });
+}
+
+/**
+ * Lists pending role_grant_requests rows, via the PROPOSED
+ * role_grant_requests table (security/design/STEP3_F02_SERVICE_ROLE_DESIGN_v2.md,
+ * D-5). That table does not exist in the frozen SQL yet — this call
+ * will fail with a "relation does not exist" style error
+ * (lib/api/proposed-rpc.ts's isMissingSchemaError) until it is
+ * authorized and created.
+ */
+export async function listRoleGrantRequests() {
+  const supabase = getServerSupabase();
+  return selectFromProposedTable<RoleGrantRequestRow[]>(
+    supabase,
+    "role_grant_requests",
+    "*",
+    (query) => query.eq("status", "pending").order("created_at", { ascending: false })
+  );
 }

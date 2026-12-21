@@ -4,6 +4,7 @@
 # Next.js build output
 /.next/
 /out/
+tsconfig.tsbuildinfo
 
 # Environment files with real secrets — never commit these
 .env

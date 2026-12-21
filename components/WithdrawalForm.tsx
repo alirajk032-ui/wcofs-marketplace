@@ -90,13 +90,13 @@ export default function WithdrawalForm({ sellerId }: { sellerId: string }) {
       />
       {eip55?.verdict === "invalid" && (
         <p className="text-sm text-red-600">
-          This address's mixed-case checksum doesn't match (EIP-55) — likely a
+          This address&apos;s mixed-case checksum doesn&apos;t match (EIP-55) — likely a
           typo. Expected: <code className="break-all">{eip55.checksummed}</code>
         </p>
       )}
       {eip55?.verdict === "all_lowercase_or_uppercase" && (
         <p className="text-sm text-amber-700">
-          This address has no case information, so EIP-55 can't confirm or
+          This address has no case information, so EIP-55 can&apos;t confirm or
           deny it. Double-check it before continuing. Checksummed form:{" "}
           <code className="break-all">{eip55.checksummed}</code>
         </p>

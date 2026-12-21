@@ -25,7 +25,7 @@ export default async function BuyerOrdersPage() {
     <div className="container-page py-8">
       <h1 className="font-heading mb-6 text-2xl font-bold">My orders</h1>
       {!orders || orders.length === 0 ? (
-        <p className="text-sm text-slate-500">You haven't placed any orders yet.</p>
+        <p className="text-sm text-slate-500">You haven&apos;t placed any orders yet.</p>
       ) : (
         <div className="space-y-3">
           {orders.map((order) => (

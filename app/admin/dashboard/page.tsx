@@ -67,12 +67,13 @@ async function AdminDashboardContent() {
         </Link>
       </div>
       <div className="mt-6 card border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-        Three real, pre-existing gaps in the frozen schema mean some of what's
-        listed above is read-only for now: there's no RPC to approve/reject a
-        product, none to decide a seller application, and none to grant or
-        revoke an admin role. No SQL has been written or executed to add
-        these — see <code>NOT_IMPLEMENTED_YET.md</code> for exactly what's
-        missing and why.
+        Three real, pre-existing gaps in the frozen schema mean some of what&apos;s
+        listed above now calls a proposed-but-not-yet-authorized database
+        function: there&apos;s no live RPC yet to approve/reject a product, decide
+        a seller application, or grant/revoke an admin role. No SQL has been
+        written or executed to add these — see{" "}
+        <code>NOT_IMPLEMENTED_YET.md</code> for exactly what&apos;s missing, what
+        has been designed, and why.
       </div>
     </div>
   );

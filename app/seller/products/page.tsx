@@ -5,6 +5,7 @@ import { getMySeller } from "@/lib/api/sellers";
 import { listSellerProducts } from "@/lib/api/products";
 import { listCategories } from "@/lib/api/catalog";
 import NewProductForm from "@/components/NewProductForm";
+import SubmitForReviewButton from "@/components/SubmitForReviewButton";
 
 export default async function SellerProductsPage() {
   if (!isSupabaseConfigured()) {
@@ -54,6 +55,7 @@ export default async function SellerProductsPage() {
               {p.status === "rejected" && p.moderation_note && (
                 <p className="mt-1 text-xs text-red-600">{p.moderation_note}</p>
               )}
+              {p.status === "draft" && <SubmitForReviewButton productId={p.id} />}
             </div>
           </div>
         ))}

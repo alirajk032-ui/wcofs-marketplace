@@ -56,9 +56,10 @@ export default function NewProductForm({
       <h2 className="font-semibold">Create a product (draft)</h2>
       <p className="text-xs text-amber-700">
         This creates a real <code>draft</code> row. The frozen database has
-        no function yet to submit a draft for review or to approve one —
-        see NOT_IMPLEMENTED_YET.md. It will stay in draft until that's
-        built.
+        no live function yet to submit a draft for review or to approve
+        one — a proposed design exists (see NOT_IMPLEMENTED_YET.md) and
+        the button below calls it, but it will fail until that design is
+        authorized and implemented as real SQL.
       </p>
       <input
         required

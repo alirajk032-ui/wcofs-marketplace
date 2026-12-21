@@ -41,7 +41,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <p className="text-sm text-slate-500">
-              No active products yet. Approved sellers' listings will appear here.
+              No active products yet. Approved sellers&apos; listings will appear here.
             </p>
           )
         ) : (

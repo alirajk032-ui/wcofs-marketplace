@@ -1,4 +1,5 @@
 import { getServerSupabase } from "@/lib/supabase/server";
+import { callProposedRpc } from "@/lib/api/proposed-rpc";
 
 /** Seller's own products, any status — RLS (`products_seller_read_own`)
  * restricts this to rows the caller's own seller_id owns. */
@@ -39,4 +40,23 @@ export async function createDraftProduct(input: {
     .insert({ ...input, status: "draft" as const })
     .select()
     .single();
+}
+
+/**
+ * Calls the PROPOSED `submit_product_for_review(p_product_id)` RPC
+ * designed in security/design/STEP8_SCHEMA_GAPS_DESIGN.md (Gap 1). This
+ * function does NOT exist in the frozen SQL yet — no migration has been
+ * created, modified or executed to add it. Until it is authorized and
+ * actually implemented as real SQL, this call will fail with a
+ * "function not found" style Postgrest error (see
+ * lib/api/proposed-rpc.ts's isMissingSchemaError), which the UI is
+ * expected to catch and show as MISSING_SCHEMA_MESSAGE rather than a raw
+ * error. Kept out of lib/types/database.ts's Functions map deliberately
+ * (see that file's header comment and lib/api/proposed-rpc.ts).
+ */
+export async function submitProductForReview(productId: string) {
+  const supabase = getServerSupabase();
+  return callProposedRpc(supabase, "submit_product_for_review", {
+    p_product_id: productId,
+  });
 }

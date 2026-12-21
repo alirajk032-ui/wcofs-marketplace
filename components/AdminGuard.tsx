@@ -31,7 +31,7 @@ export default async function AdminGuard({
       <div className="container-page py-16 text-center">
         <p className="text-sm text-slate-600">
           This page needs the <code>{require}</code> role (or{" "}
-          <code>super_admin</code>), which your account doesn't currently
+          <code>super_admin</code>), which your account doesn&apos;t currently
           have.
         </p>
       </div>
